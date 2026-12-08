@@ -244,6 +244,71 @@ body::after {
   cursor: pointer;
 }
 
+.end { flex-wrap: wrap; }
+.btns { display: flex; gap: 8px; }
+
+/* the whole poem, on one page */
+.poem-full {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+  background: rgba(4, 3, 10, .88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: fadeIn .6s ease both;
+}
+.poem-full.closing { animation: fadeOut .4s ease both; }
+.sheet {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: calc(72px + env(safe-area-inset-top)) 28px calc(60px + env(safe-area-inset-bottom));
+}
+.kicker {
+  margin: 0 0 2.4em;
+  font: 11px var(--f-mono);
+  letter-spacing: .36em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 0 10px rgba(255, 198, 92, .6);
+}
+.stanza { margin: 0 0 1.7em; animation: rise 1.1s var(--out) both; }
+.stanza p {
+  margin: 0;
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+  font: 500 clamp(19px, 4.8vw, 25px)/1.45 var(--f-poem);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.stanza em { color: #fff; text-shadow: 0 0 8px var(--accent), 0 0 20px var(--accent); }
+.sign {
+  margin: 1.6em 0 1.8em;
+  font: italic 500 clamp(20px, 5vw, 27px) var(--f-poem);
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(255, 198, 92, .5);
+}
+.close {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--faint);
+  border-radius: 50%;
+  background: rgba(4, 3, 10, .75);
+  font: 22px/1 var(--f-mono);
+  color: var(--ink);
+  cursor: pointer;
+}
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+
 .hint {
   padding: 4px 0 14px;
   text-align: center;
@@ -603,6 +668,33 @@ body::after {
 }
 .ftitle.on span { animation: flickerIn 2.2s ease both; }
 .ftitle.on .nm { animation-delay: .6s; }
+.portal {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: var(--pd, 84px);
+  height: var(--pd, 84px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.2);
+  transition: left 2.4s var(--out), top 2.4s var(--out), transform 2.4s var(--out), opacity 1.2s ease;
+}
+.portal.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.portal.on.home {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.3);
+  transition: left 1.6s var(--ease), top 1.6s var(--ease), transform 1.6s var(--ease), opacity 1.6s ease-in;
+}
+.portal .float {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--c), 0 0 18px var(--c), 0 0 46px var(--c);
+  animation: float 5s ease-in-out infinite;
+}
+.portal img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@keyframes float { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
+
 .flabel, .fcount {
   position: absolute;
   left: 0;

@@ -2,7 +2,11 @@
 // Put *stars* around words to light them up in the scene's colour.
 window.POEM = {
   name: 'Suzy',
-  photo: 'assets/suzy.jpg',
+  photos: {
+    ring: 'assets/ring.jpg', // inside the Einstein ring
+    you: 'assets/you.jpg', // the last scene, under "Happy Birthday"
+    realities: ['assets/reality-1.jpg', 'assets/reality-2.jpg', 'assets/reality-3.jpg'], // "these vast new realities"
+  },
   from: '— Parvez',
   scenes: [
     {

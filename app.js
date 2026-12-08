@@ -426,7 +426,7 @@ const TOKENS = [
 VIS.einstein = root => {
   const L = life(), R = rng(9);
   const box = canvasIn(root, L), ctx = box.ctx;
-  const photo = h('div', { class: 'ring-photo' }, h('img', { src: POEM.photo, alt: '' }));
+  const photo = h('div', { class: 'ring-photo' }, h('img', { src: POEM.photos.ring, alt: '' }));
   const cap = h('div', { class: 'cap', text: 'einstein ring' });
   root.append(photo, cap);
   const radius = () => Math.min(box.w, box.h) * .36;
@@ -743,11 +743,19 @@ VIS.root = root => {
 VIS.finale = root => {
   const L = life(), R = rng(42);
   const box = canvasIn(root, L), ctx = box.ctx;
-  const photo = h('div', { class: 'fphoto' }, h('img', { src: POEM.photo, alt: '' }));
+  const photo = h('div', { class: 'fphoto' }, h('img', { src: POEM.photos.you, alt: '' }));
+  // new realities, and she is in every one of them
+  const SPOTS = [['18%', '28%'], ['82%', '28%'], ['50%', '80%']];
+  const portals = POEM.photos.realities.slice(0, 3).map((src, k) => h('div', { class: 'portal', style: { '--c': [C.cyan, C.magenta, C.violet][k] } },
+    h('div', { class: 'float', style: { animationDelay: `${-k * 1.7}s` } }, h('img', { src, alt: '' }))));
   const title = h('div', { class: 'ftitle' }, h('span', { class: 'hb', text: 'Happy Birthday' }), h('span', { class: 'nm', text: POEM.name }));
   const label = h('div', { class: 'flabel' }), count = h('div', { class: 'fcount' });
-  root.append(photo, title, label, count);
-  box.onfit = () => photo.style.setProperty('--d', `${Math.round(Math.min(box.w, box.h) * .38)}px`);
+  root.append(photo, ...portals, title, label, count);
+  box.onfit = () => {
+    const m = Math.min(box.w, box.h);
+    photo.style.setProperty('--d', `${Math.round(m * .38)}px`);
+    portals.forEach(p => p.style.setProperty('--pd', `${Math.round(m * .24)}px`));
+  };
   box.onfit();
 
   const PAL = [[57, 230, 255], [255, 63, 180], [242, 238, 255], [242, 238, 255], [242, 238, 255], [160, 139, 255], [255, 198, 92]];
@@ -918,9 +926,26 @@ VIS.finale = root => {
       to('bloom', 1, 3000, inst); to('bulge', 1, 3000, inst); to('anchor', .9, 2000, inst);
       Sky.set({ bright: 1, warm: 0 }, inst);
       if (!inst) Sky.warp(1100);
+      // the portals come out of the anchor and drift to their places
+      portals.forEach((p, k) => {
+        p.style.transitionDelay = `${(.8 + k * .4).toFixed(1)}s`;
+        p.style.setProperty('--x', SPOTS[k][0]);
+        p.style.setProperty('--y', SPOTS[k][1]);
+        p.classList.add('on');
+      });
     },
     inst => to('bless', 1, 1500, inst),
-    inst => { title.classList.remove('out'); flicker(); photo.classList.add('on'); if (!inst) L.after(900, burst); },
+    inst => {
+      // every reality folds back into her
+      portals.forEach((p, k) => {
+        p.style.transitionDelay = `${(k * .15).toFixed(2)}s`;
+        p.style.setProperty('--x', '50%');
+        p.style.setProperty('--y', '50%');
+        p.classList.add('home');
+      });
+      title.classList.remove('out'); flicker(); photo.classList.add('on');
+      if (!inst) L.after(1600, burst);
+    },
   ];
   L.onkill(() => Sky.set({ bright: 1, warm: 0 }));
 
@@ -1044,10 +1069,38 @@ function endSoon(ms) {
   setAuto(false);
   endT = setTimeout(() => {
     if (!atEnd() || $('.end', verse)) return;
-    const again = h('button', { class: 'again', type: 'button', text: '↺ once more' });
+    const whole = h('button', { class: 'again', type: 'button', text: 'read the poem' });
+    const again = h('button', { class: 'again', type: 'button', text: '↺ again' });
+    whole.addEventListener('click', openPoem);
     again.addEventListener('click', () => enter(0, 0, 'fwd'));
-    verse.append(h('div', { class: 'end' }, h('span', { class: 'from', text: POEM.from }), again));
+    verse.append(h('div', { class: 'end' }, h('span', { class: 'from', text: POEM.from }), h('div', { class: 'btns' }, whole, again)));
   }, ms);
+}
+
+// the whole poem on one page, to read at her own pace
+let closePoem = null;
+function openPoem() {
+  if (closePoem) return;
+  const words = text => text.split(/(\*[^*]+\*)/).filter(Boolean)
+    .map(part => (part.length > 2 && part.startsWith('*') && part.endsWith('*') ? h('em', { text: part.slice(1, -1) }) : part));
+  const close = h('button', { class: 'close', type: 'button', 'aria-label': 'Close', text: '×' });
+  const again = h('button', { class: 'again', type: 'button', text: '↺ again' });
+  const sheet = h('div', { class: 'sheet' },
+    h('p', { class: 'kicker', text: `for ${POEM.name}` }),
+    POEM.scenes.map((sc, k) => h('div', { class: 'stanza', style: { '--accent': C[sc.accent], animationDelay: `${(.2 + k * .12).toFixed(2)}s` } },
+      sc.lines.map(t => h('p', {}, words(t))))),
+    h('p', { class: 'sign', text: POEM.from }),
+    again);
+  const box = h('div', { class: 'poem-full', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'The whole poem' }, close, sheet);
+  closePoem = () => {
+    closePoem = null;
+    box.classList.add('closing');
+    setTimeout(() => box.remove(), 400);
+  };
+  close.addEventListener('click', () => closePoem && closePoem());
+  again.addEventListener('click', () => { closePoem(); enter(0, 0, 'fwd'); });
+  document.body.append(box);
+  close.focus({ preventScroll: true });
 }
 
 function setAuto(on) {
@@ -1081,7 +1134,7 @@ function act(fn) {
 let px = 0, py = 0;
 addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY; }, { passive: true });
 addEventListener('pointerup', e => {
-  if (e.target.closest('button, a')) return;
+  if (e.target.closest('button, a, .poem-full')) return;
   const dx = e.clientX - px, dy = e.clientY - py;
   if (si < 0) return act(next);
   if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) return act(dx < 0 ? next : prev);
@@ -1089,6 +1142,7 @@ addEventListener('pointerup', e => {
 });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (closePoem) { if (e.key === 'Escape') closePoem(); return; }
   if (['ArrowRight', 'ArrowDown', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); act(next); }
   else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); act(prev); }
   else if (e.key === 'a' || e.key === 'A') setAuto(!auto);
